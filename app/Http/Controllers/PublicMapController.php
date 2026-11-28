@@ -16,7 +16,7 @@ class PublicMapController extends Controller
         $stats = [
             'total_farms' => Farm::where('is_active', true)->count(),
             'total_analyses' => SoilSample::count(),
-            'total_area' => Farm::where('is_active', true)->sum('area_hectares'),
+            'total_area' => Farm::totalEffectiveArea(Farm::where('is_active', true)->get(['id', 'area_hectares', 'polygon_coordinates'])),
             'barangays' => Barangay::count(),
         ];
 
@@ -45,7 +45,8 @@ class PublicMapController extends Controller
                 'name' => $farm->farm_name,
                 'farmer' => $farm->farmer->full_name,
                 'barangay' => $farm->locationBarangay->name,
-                'area' => number_format($farm->area_hectares ?? 0, 2),
+                'area' => $farm->area_hectares ? number_format((float) $farm->area_hectares, 2) : null,
+                'mapped_area' => $farm->mapped_area_hectares ? number_format($farm->mapped_area_hectares, 2) : null,
                 'farm_type' => $farm->farm_type,
                 'polygon' => $farm->polygon_coordinates,
                 'center' => [

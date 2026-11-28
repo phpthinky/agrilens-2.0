@@ -113,7 +113,8 @@
     <span><strong>Contact:</strong> {{ $sample->farm->farmer->contact_number ?: '—' }}</span>
     <span><strong>Farm Name:</strong> {{ $sample->farm->farm_name }}</span>
     <span><strong>Farm Type:</strong> {{ $sample->farm->farm_type }}</span>
-    <span><strong>Farm Area:</strong> {{ $sample->farm->formatted_area }}</span>
+    <span><strong>Registered Size:</strong> {{ $sample->farm->formatted_area }}</span>
+    <span><strong>Map Size:</strong> {{ $sample->farm->formatted_mapped_area }}</span>
     <span><strong>Land Tenure:</strong> {{ $sample->farm->land_tenure }}</span>
     <span><strong>Irrigation:</strong> {{ $sample->farm->irrigation_type }}</span>
     <span><strong>Current Crops:</strong> {{ $sample->farm->formatted_current_crops }}</span>

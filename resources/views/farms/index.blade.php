@@ -57,7 +57,7 @@
             <table class="table table-striped table-hover align-middle">
                 <thead class="table-success">
                     <tr>
-                        <th>Farm</th><th>Farmer</th><th>Barangay</th><th>Type</th><th>Area</th><th>Analyses</th><th>Status</th><th>Actions</th>
+                        <th>Farm</th><th>Farmer</th><th>Barangay</th><th>Type</th><th>Registered Size</th><th>Map Size</th><th>Analyses</th><th>Status</th><th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -68,6 +68,12 @@
                         <td>{{ $farm->locationBarangay->name }}</td>
                         <td>{{ $farm->farm_type }}</td>
                         <td>{{ $farm->formatted_area }}</td>
+                        <td>
+                            {{ $farm->formatted_mapped_area }}
+                            @if(!is_null($farm->area_difference_percentage))
+                                <div class="small text-{{ $farm->area_difference_color }}">{{ sprintf('%+.1f%%', $farm->area_difference_percentage) }}</div>
+                            @endif
+                        </td>
                         <td>{{ $farm->soil_samples_count }}</td>
                         <td>
                             @if($farm->is_active)

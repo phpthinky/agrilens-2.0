@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barangay;
+use App\Models\Farm;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -66,7 +67,7 @@ class BarangayController extends Controller
             'total_farmers' => $barangay->farmers_count,
             'active_farmers' => $barangay->farmers()->where('is_active', true)->count(),
             'total_farms' => $barangay->farms_count,
-            'total_area' => $barangay->farms()->sum('area_hectares'),
+            'total_area' => Farm::totalEffectiveArea($barangay->farms()->get(['farms.id', 'area_hectares', 'polygon_coordinates'])),
             'soil_samples' => $barangay->soil_samples_count,
         ];
 

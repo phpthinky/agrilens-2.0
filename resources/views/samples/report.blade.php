@@ -75,7 +75,8 @@
             <div class="col-md-4">
                 <p class="mb-1"><strong>Farm:</strong> <a href="{{ route('farms.show', $sample->farm) }}">{{ $sample->farm->farm_name }}</a></p>
                 <p class="mb-1"><strong>Type:</strong> {{ $sample->farm->farm_type }}</p>
-                <p class="mb-1"><strong>Area:</strong> {{ $sample->farm->formatted_area }}</p>
+                <p class="mb-1"><strong>Registered Size:</strong> {{ $sample->farm->formatted_area }}</p>
+                <p class="mb-1"><strong>Map-calculated Size:</strong> {{ $sample->farm->formatted_mapped_area }}</p>
             </div>
             <div class="col-md-4">
                 <p class="mb-1"><strong>Barangay:</strong> {{ $sample->farm->locationBarangay->name }}</p>

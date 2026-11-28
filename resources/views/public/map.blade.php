@@ -87,7 +87,8 @@ document.addEventListener('DOMContentLoaded', function () {
             marker.bindPopup(`
                 <strong>${farm.name}</strong><br>
                 Farmer: ${farm.farmer}<br>
-                Barangay: ${farm.barangay} &middot; ${farm.area} ha<br>
+                Barangay: ${farm.barangay}<br>
+                Registered size: ${farm.area ? farm.area + ' ha' : 'N/A'} &middot; Map size: ${farm.mapped_area ? farm.mapped_area + ' ha' : '—'}<br>
                 ${fertility}
                 <div class="mt-2"><a href="/map/farm/${farm.id}">View Details →</a></div>
             `);

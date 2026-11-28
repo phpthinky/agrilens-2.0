@@ -48,9 +48,66 @@ class Farm extends Model
         return $this->hasMany(SoilTestAssignment::class);
     }
 
+    /** Registered size: what the farmer declared (title, tax declaration). Never derived from the map. */
     public function getFormattedAreaAttribute(): string
     {
-        return $this->area_hectares ? number_format($this->area_hectares, 4) . ' ha' : 'N/A';
+        return $this->area_hectares ? number_format((float) $this->area_hectares, 4) . ' ha' : 'N/A';
+    }
+
+    /** Smallest boundary accepted as a real farm (10 m²); FarmController rejects anything smaller. */
+    public const MIN_MAPPED_AREA_HA = 0.001;
+
+    /** Map-calculated size from the GPS boundary; always computed so it can't go stale. */
+    public function getMappedAreaHectaresAttribute(): ?float
+    {
+        $area = $this->calculateAreaFromPolygon();
+        return $area >= self::MIN_MAPPED_AREA_HA ? $area : null;
+    }
+
+    /** Size used for totals: the registered size, or the map size when none was registered. */
+    public function getEffectiveAreaHectaresAttribute(): ?float
+    {
+        $registered = (float) $this->area_hectares;
+        return $registered > 0 ? $registered : $this->mapped_area_hectares;
+    }
+
+    /** Sum of effective sizes; computed in PHP because the map size isn't a database column. */
+    public static function totalEffectiveArea(iterable $farms): float
+    {
+        $total = 0.0;
+        foreach ($farms as $farm) {
+            $total += $farm->effective_area_hectares ?? 0;
+        }
+        return round($total, 4);
+    }
+
+    public function getFormattedMappedAreaAttribute(): string
+    {
+        if ($this->mapped_area_hectares) {
+            return number_format($this->mapped_area_hectares, 4) . ' ha';
+        }
+        return count($this->polygon_coordinates ?? []) >= 3 ? 'Boundary too small' : 'No boundary';
+    }
+
+    /** e.g. "Map is 2.1% smaller than registered"; null when either size is missing. */
+    public function getAreaDifferenceLabelAttribute(): ?string
+    {
+        $pct = $this->area_difference_percentage;
+        if ($pct === null) {
+            return null;
+        }
+        if (abs($pct) < 0.05) {
+            return 'Map matches registered size';
+        }
+
+        return sprintf('Map is %s%% %s than registered', number_format(abs($pct), 1), $pct < 0 ? 'smaller' : 'larger');
+    }
+
+    /** Bootstrap colour for the difference: within 10% is normal GPS/survey variation. */
+    public function getAreaDifferenceColorAttribute(): string
+    {
+        $pct = abs($this->area_difference_percentage ?? 0);
+        return $pct <= 10 ? 'success' : ($pct <= 25 ? 'warning' : 'danger');
     }
 
     public function getCenterCoordinatesAttribute(): ?array
@@ -129,33 +186,27 @@ class Farm extends Model
     }
 
     /**
-     * Shoelace formula, converted from decimal degrees to hectares.
-     * 1 degree ~= 111,320 meters at the equator.
+     * Geodesic polygon area in hectares (the spherical formula Leaflet.draw uses).
+     * The farm form runs the same formula in JS, so both sides agree to the 4th decimal.
      */
     public function calculateAreaFromPolygon(): ?float
     {
-        if (empty($this->polygon_coordinates) || count($this->polygon_coordinates) < 4) {
+        $points = array_values($this->polygon_coordinates ?? []);
+        $n = count($points);
+        if ($n < 3) {
             return null;
         }
 
-        if (!$this->display_latitude) {
-            return null;
-        }
-
-        $coordinates = $this->polygon_coordinates;
-        $area = 0;
-        $n = count($coordinates);
-
+        $radius = 6378137;
+        $sum = 0.0;
         for ($i = 0; $i < $n; $i++) {
-            $j = ($i + 1) % $n;
-            $area += $coordinates[$i]['lng'] * $coordinates[$j]['lat'];
-            $area -= $coordinates[$j]['lng'] * $coordinates[$i]['lat'];
+            $p1 = $points[$i];
+            $p2 = $points[($i + 1) % $n];
+            $sum += deg2rad($p2['lng'] - $p1['lng'])
+                * (2 + sin(deg2rad($p1['lat'])) + sin(deg2rad($p2['lat'])));
         }
 
-        $area = abs($area) / 2.0;
-        $areaSquareMeters = $area * 111320 * 111320 * cos(deg2rad($this->display_latitude));
-
-        return round($areaSquareMeters / 10000, 4);
+        return round(abs($sum * $radius * $radius / 2) / 10000, 4);
     }
 
     public function calculateCenterPoint(): ?array
@@ -198,18 +249,16 @@ class Farm extends Model
             && $this->display_longitude >= $west && $this->display_longitude <= $east;
     }
 
+    /** Signed: negative when the mapped boundary is smaller than the registered size. */
     public function getAreaDifferencePercentageAttribute(): ?float
     {
-        if (!$this->area_hectares) {
+        $registered = (float) $this->area_hectares;
+        $mapped = $this->mapped_area_hectares;
+        if ($registered <= 0 || !$mapped) {
             return null;
         }
 
-        $calculatedArea = $this->calculateAreaFromPolygon();
-        if (!$calculatedArea) {
-            return null;
-        }
-
-        return (abs($this->area_hectares - $calculatedArea) / $this->area_hectares) * 100;
+        return round(($mapped - $registered) / $registered * 100, 1);
     }
 
     public function getSoilSamplesCountAttribute(): int

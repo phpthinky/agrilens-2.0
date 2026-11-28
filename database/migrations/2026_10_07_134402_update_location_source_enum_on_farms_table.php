@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -12,15 +14,29 @@ return new class extends Migration
     public function up(): void
     {
         // Widen the enum first so 'live' is a valid value before any row is set to it.
-        DB::statement("ALTER TABLE farms MODIFY location_source ENUM('polygon', 'live', 'manual', 'corrected') NOT NULL DEFAULT 'polygon'");
+        $this->setSources(['polygon', 'live', 'manual', 'corrected'], 'polygon');
         DB::statement("UPDATE farms SET location_source = 'live' WHERE location_source = 'polygon'");
-        DB::statement("ALTER TABLE farms MODIFY location_source ENUM('live', 'manual', 'corrected') NOT NULL DEFAULT 'live'");
+        $this->setSources(['live', 'manual', 'corrected'], 'live');
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE farms MODIFY location_source ENUM('polygon', 'live', 'manual', 'corrected') NOT NULL DEFAULT 'polygon'");
+        $this->setSources(['polygon', 'live', 'manual', 'corrected'], 'polygon');
         DB::statement("UPDATE farms SET location_source = 'polygon' WHERE location_source = 'live'");
-        DB::statement("ALTER TABLE farms MODIFY location_source ENUM('polygon', 'manual', 'corrected') NOT NULL DEFAULT 'polygon'");
+        $this->setSources(['polygon', 'manual', 'corrected'], 'polygon');
+    }
+
+    /** MySQL can MODIFY an enum in place; SQLite (local dev) needs Laravel's table rebuild. */
+    private function setSources(array $sources, string $default): void
+    {
+        if (DB::getDriverName() === 'mysql') {
+            $list = implode(', ', array_map(fn ($s) => "'{$s}'", $sources));
+            DB::statement("ALTER TABLE farms MODIFY location_source ENUM({$list}) NOT NULL DEFAULT '{$default}'");
+            return;
+        }
+
+        Schema::table('farms', function (Blueprint $table) use ($sources, $default) {
+            $table->enum('location_source', $sources)->default($default)->change();
+        });
     }
 };

@@ -163,6 +163,7 @@ class AssignmentController extends Controller
         if ($detailed) {
             $data['farm']['farm_type'] = $a->farm->farm_type;
             $data['farm']['area_hectares'] = $a->farm->area_hectares;
+            $data['farm']['mapped_area_hectares'] = $a->farm->mapped_area_hectares;
         }
 
         return $data;

@@ -18,13 +18,25 @@ return new class extends Migration
             $table->text('notes')->nullable()->after('probe_raw_payload');
         });
 
-        DB::statement("ALTER TABLE soil_samples MODIFY analysis_type ENUM('pending','manual','colorimetric','probe') NOT NULL DEFAULT 'pending'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE soil_samples MODIFY analysis_type ENUM('pending','manual','colorimetric','probe') NOT NULL DEFAULT 'pending'");
+        } else {
+            Schema::table('soil_samples', function (Blueprint $table) {
+                $table->enum('analysis_type', ['pending', 'manual', 'colorimetric', 'probe'])->default('pending')->change();
+            });
+        }
     }
 
     public function down(): void
     {
         DB::statement("UPDATE soil_samples SET analysis_type = 'colorimetric' WHERE analysis_type = 'pending'");
-        DB::statement("ALTER TABLE soil_samples MODIFY analysis_type ENUM('manual','colorimetric','probe') NOT NULL DEFAULT 'colorimetric'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE soil_samples MODIFY analysis_type ENUM('manual','colorimetric','probe') NOT NULL DEFAULT 'colorimetric'");
+        } else {
+            Schema::table('soil_samples', function (Blueprint $table) {
+                $table->enum('analysis_type', ['manual', 'colorimetric', 'probe'])->default('colorimetric')->change();
+            });
+        }
 
         Schema::table('soil_samples', function (Blueprint $table) {
             $table->dropColumn('notes');

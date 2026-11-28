@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ColorimetricController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\FarmBoundaryController;
 use App\Http\Controllers\Api\MobileColorimetricController;
 use App\Http\Controllers\Api\ScheduleAssignmentController;
 use App\Http\Controllers\Api\SoilAnalysisController;
@@ -38,6 +39,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Free-form analysis creation on an already-registered farm (not tied to a pre-scheduled assignment).
     Route::post('/farms/{farm}/analyses', [SoilAnalysisController::class, 'store'])->name('api.farms.analyses.store');
+
+    // Farm boundary mapping from the field app (GPS capture on the phone).
+    Route::get('/farms/{farm}/boundary', [FarmBoundaryController::class, 'show'])->name('api.farms.boundary.show');
+    Route::put('/farms/{farm}/boundary', [FarmBoundaryController::class, 'update'])->name('api.farms.boundary.update');
 
     // Colorimetric testing: the app uploads USB-webcam photos; color picking and analysis stay server-side.
     Route::post('/farms/{farm}/colorimetric-samples', [ColorimetricController::class, 'store'])->name('api.colorimetric.store');

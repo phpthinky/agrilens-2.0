@@ -22,7 +22,13 @@
             <div class="card-header">Farm Details</div>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-sm-5">Area</dt><dd class="col-sm-7">{{ $farm->formatted_area }}</dd>
+                    <dt class="col-sm-5">Registered Size</dt><dd class="col-sm-7">{{ $farm->formatted_area }}</dd>
+                    <dt class="col-sm-5">Map-calculated Size</dt><dd class="col-sm-7">{{ $farm->formatted_mapped_area }}</dd>
+                    @if($farm->area_difference_label)
+                    <dt class="col-sm-5">Difference</dt>
+                    <dd class="col-sm-7"><span class="text-{{ $farm->area_difference_color }}">{{ $farm->area_difference_label }}</span>
+                        <span class="text-muted small">({{ sprintf('%+.4f', $farm->mapped_area_hectares - (float) $farm->area_hectares) }} ha)</span></dd>
+                    @endif
                     <dt class="col-sm-5">Land Tenure</dt><dd class="col-sm-7">{{ $farm->land_tenure }}</dd>
                     <dt class="col-sm-5">Irrigation</dt><dd class="col-sm-7">{{ $farm->irrigation_type }}</dd>
                     <dt class="col-sm-5">Slope</dt><dd class="col-sm-7">{{ $farm->slope_category ?: '—' }}</dd>

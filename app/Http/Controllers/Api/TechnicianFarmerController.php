@@ -29,6 +29,7 @@ class TechnicianFarmerController extends Controller
                 'barangay' => $farm->locationBarangay->name,
                 'farm_type' => $farm->farm_type,
                 'area_hectares' => $farm->area_hectares,
+                'mapped_area_hectares' => $farm->mapped_area_hectares,
                 'latitude' => $farm->display_latitude,
                 'longitude' => $farm->display_longitude,
             ]);

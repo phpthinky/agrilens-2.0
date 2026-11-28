@@ -41,7 +41,7 @@
                 @forelse($farmer->farms as $farm)
                     <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
                         <a href="{{ route('farms.show', $farm) }}">{{ $farm->farm_name }}</a>
-                        <span class="text-muted small">{{ $farm->formatted_area }}</span>
+                        <span class="text-muted small">{{ $farm->formatted_area }} registered &middot; {{ $farm->formatted_mapped_area }} on map</span>
                     </div>
                 @empty
                     <p class="text-muted mb-0">No farms registered for this farmer yet.</p>

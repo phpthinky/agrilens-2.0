@@ -5,11 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Barangay;
 use App\Models\Farm;
 use App\Models\Farmer;
+use App\Services\FarmBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class FarmController extends Controller
 {
+    public function __construct(private readonly FarmBoundary $boundary)
+    {
+    }
+
     private function rules(): array
     {
         return [
@@ -79,13 +84,10 @@ class FarmController extends Controller
         $validated = $request->validate($this->rules());
         $validated['is_active'] = $request->boolean('is_active', true);
 
-        // Normalize polygon_coordinates from JSON string to Array
-        if (is_string($request->polygon_coordinates) && !empty($request->polygon_coordinates)) {
-            $validated['polygon_coordinates'] = json_decode($request->polygon_coordinates, true);
-        }
+        $validated['polygon_coordinates'] = $this->boundary->normalize($request->input('polygon_coordinates'));
 
         if (!empty($validated['polygon_coordinates']) && count($validated['polygon_coordinates']) >= 3) {
-            if ($overlap = $this->findOverlappingFarm($validated['polygon_coordinates'])) {
+            if ($overlap = $this->boundary->findOverlappingFarm($validated['polygon_coordinates'])) {
                 return back()->withErrors([
                     'polygon_coordinates' => "The farm boundary overlaps with existing farm '{$overlap->farm_name}'. Please adjust coordinates.",
                 ])->withInput();
@@ -99,13 +101,6 @@ class FarmController extends Controller
             $validated['location_source'] = 'manual';
         }
 
-        if (empty($validated['area_hectares']) && !empty($validated['polygon_coordinates'])) {
-            $temp = new Farm([
-                'polygon_coordinates' => $validated['polygon_coordinates'],
-                'display_latitude' => $validated['display_latitude'] ?? null
-            ]);
-            $validated['area_hectares'] = $temp->calculateAreaFromPolygon();
-        }
 
         $farm = Farm::create($validated);
 
@@ -135,13 +130,10 @@ class FarmController extends Controller
         $validated = $request->validate($this->rules());
         $validated['is_active'] = $request->boolean('is_active', true);
 
-        // Normalize polygon_coordinates from JSON string to Array
-        if (is_string($request->polygon_coordinates) && !empty($request->polygon_coordinates)) {
-            $validated['polygon_coordinates'] = json_decode($request->polygon_coordinates, true);
-        }
+        $validated['polygon_coordinates'] = $this->boundary->normalize($request->input('polygon_coordinates'));
 
         if (!empty($validated['polygon_coordinates']) && count($validated['polygon_coordinates']) >= 3) {
-            if ($overlap = $this->findOverlappingFarm($validated['polygon_coordinates'], excludeFarmId: $farm->id)) {
+            if ($overlap = $this->boundary->findOverlappingFarm($validated['polygon_coordinates'], excludeFarmId: $farm->id)) {
                 return back()->withErrors([
                     'polygon_coordinates' => "The farm boundary overlaps with existing farm '{$overlap->farm_name}'. Please adjust coordinates.",
                 ])->withInput();
@@ -153,13 +145,6 @@ class FarmController extends Controller
             $validated['location_source'] = $validated['location_source'] ?? 'live';
         }
 
-        if (empty($validated['area_hectares']) && !empty($validated['polygon_coordinates'])) {
-            $temp = new Farm([
-                'polygon_coordinates' => $validated['polygon_coordinates'],
-                'display_latitude' => $validated['display_latitude'] ?? null
-            ]);
-            $validated['area_hectares'] = $temp->calculateAreaFromPolygon();
-        }
 
         $farm->update($validated);
 
@@ -228,6 +213,9 @@ class FarmController extends Controller
             'type' => $farm->farm_type,
             'area' => $farm->formatted_area,
             'area_numeric' => $farm->area_hectares,
+            'mapped_area' => $farm->formatted_mapped_area,
+            'mapped_area_numeric' => $farm->mapped_area_hectares,
+            'area_difference' => $farm->area_difference_label,
             'location_barangay' => $farm->locationBarangay->name,
             'location_barangay_id' => $farm->locationBarangay->id,
             'polygon_coordinates' => $farm->polygon_coordinates,
@@ -244,21 +232,30 @@ class FarmController extends Controller
     public function getStatistics()
     {
         $totalFarms = Farm::count();
-        $activeFarms = Farm::active()->count();
+        // Totals use the registered size, falling back to the map size when none was registered.
+        $active = Farm::active()->with('locationBarangay:id,name,code')
+            ->get(['id', 'farm_type', 'location_barangay_id', 'area_hectares', 'polygon_coordinates']);
+        $sized = $active->filter(fn ($f) => $f->effective_area_hectares);
 
         return response()->json([
             'total_farms' => $totalFarms,
-            'active_farms' => $activeFarms,
-            'inactive_farms' => $totalFarms - $activeFarms,
-            'total_area' => round(Farm::active()->sum('area_hectares'), 2),
-            'average_farm_size' => $activeFarms > 0 ? round(Farm::active()->avg('area_hectares'), 4) : 0,
-            'by_type' => Farm::active()
-                ->selectRaw('farm_type, COUNT(*) as count, ROUND(SUM(area_hectares), 2) as total_area')
-                ->groupBy('farm_type')->orderByDesc('count')->get(),
-            'by_location_barangay' => Farm::active()
-                ->join('barangays', 'farms.location_barangay_id', '=', 'barangays.id')
-                ->selectRaw('barangays.name, barangays.code, COUNT(*) as count, ROUND(SUM(farms.area_hectares), 2) as total_area')
-                ->groupBy('barangays.id', 'barangays.name', 'barangays.code')->orderByDesc('count')->get(),
+            'active_farms' => $active->count(),
+            'inactive_farms' => $totalFarms - $active->count(),
+            'total_area' => round(Farm::totalEffectiveArea($active), 2),
+            'average_farm_size' => $sized->isNotEmpty() ? round(Farm::totalEffectiveArea($sized) / $sized->count(), 4) : 0,
+            'by_type' => $active->groupBy('farm_type')
+                ->map(fn ($farms, $type) => [
+                    'farm_type' => $type,
+                    'count' => $farms->count(),
+                    'total_area' => round(Farm::totalEffectiveArea($farms), 2),
+                ])->sortByDesc('count')->values(),
+            'by_location_barangay' => $active->groupBy('location_barangay_id')
+                ->map(fn ($farms) => [
+                    'name' => $farms->first()->locationBarangay?->name,
+                    'code' => $farms->first()->locationBarangay?->code,
+                    'count' => $farms->count(),
+                    'total_area' => round(Farm::totalEffectiveArea($farms), 2),
+                ])->sortByDesc('count')->values(),
         ]);
     }
 
@@ -276,6 +273,7 @@ class FarmController extends Controller
                 'farm_name' => $farm->farm_name,
                 'farmer_name' => $farm->farmer->full_name ?? 'Unknown',
                 'area_hectares' => number_format($farm->area_hectares ?? 0, 4),
+                'mapped_area_hectares' => $farm->mapped_area_hectares,
                 'polygon_coordinates' => $farm->polygon_coordinates,
             ]);
 
@@ -297,7 +295,7 @@ class FarmController extends Controller
             ], 422);
         }
 
-        $overlap = $this->findOverlappingFarm($coords, $request->exclude_farm_id);
+        $overlap = $this->boundary->findOverlappingFarm($coords, $request->exclude_farm_id);
 
         if ($overlap) {
             return response()->json([
@@ -310,94 +308,4 @@ class FarmController extends Controller
         return response()->json(['valid' => true, 'has_overlap' => false, 'message' => 'No overlap detected.']);
     }
 
-    private function findOverlappingFarm(array $newPolygon, ?int $excludeFarmId = null): ?Farm
-    {
-        $existingFarms = Farm::active()
-            ->whereNotNull('polygon_coordinates')
-            ->when($excludeFarmId, fn ($q) => $q->where('id', '!=', $excludeFarmId))
-            ->get();
-
-        foreach ($existingFarms as $farm) {
-            if (count($farm->polygon_coordinates ?? []) < 3) {
-                continue;
-            }
-            if ($this->polygonsOverlap($newPolygon, $farm->polygon_coordinates)) {
-                return $farm;
-            }
-        }
-
-        return null;
-    }
-
-    private function polygonsOverlap(array $poly1, array $poly2): bool
-    {
-        foreach ($poly1 as $point) {
-            if ($this->pointInPolygon($point, $poly2)) {
-                return true;
-            }
-        }
-        foreach ($poly2 as $point) {
-            if ($this->pointInPolygon($point, $poly1)) {
-                return true;
-            }
-        }
-
-        $n1 = count($poly1);
-        $n2 = count($poly2);
-        for ($i = 0; $i < $n1; $i++) {
-            $p1 = $poly1[$i];
-            $p2 = $poly1[($i + 1) % $n1];
-            for ($j = 0; $j < $n2; $j++) {
-                $p3 = $poly2[$j];
-                $p4 = $poly2[($j + 1) % $n2];
-                if ($this->lineSegmentsIntersect($p1, $p2, $p3, $p4)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private function pointInPolygon(array $point, array $polygon): bool
-    {
-        $x = $point['lat'];
-        $y = $point['lng'];
-        $inside = false;
-        $n = count($polygon);
-
-        for ($i = 0, $j = $n - 1; $i < $n; $j = $i++) {
-            $xi = $polygon[$i]['lat'];
-            $yi = $polygon[$i]['lng'];
-            $xj = $polygon[$j]['lat'];
-            $yj = $polygon[$j]['lng'];
-
-            $intersect = (($yi > $y) !== ($yj > $y))
-                && ($x < ($xj - $xi) * ($y - $yi) / ($yj - $yi) + $xi);
-
-            if ($intersect) {
-                $inside = !$inside;
-            }
-        }
-
-        return $inside;
-    }
-
-    private function lineSegmentsIntersect(array $p1, array $p2, array $p3, array $p4): bool
-    {
-        $denominator = (($p4['lng'] - $p3['lng']) * ($p2['lat'] - $p1['lat']))
-                     - (($p4['lat'] - $p3['lat']) * ($p2['lng'] - $p1['lng']));
-
-        if ($denominator == 0) {
-            return false;
-        }
-
-        $ua = ((($p4['lat'] - $p3['lat']) * ($p1['lng'] - $p3['lng']))
-             - (($p4['lng'] - $p3['lng']) * ($p1['lat'] - $p3['lat']))) / $denominator;
-
-        $ub = ((($p2['lat'] - $p1['lat']) * ($p1['lng'] - $p3['lng']))
-             - (($p2['lng'] - $p1['lng']) * ($p1['lat'] - $p3['lat']))) / $denominator;
-
-        return ($ua >= 0 && $ua <= 1 && $ub >= 0 && $ub <= 1);
-    }
 }

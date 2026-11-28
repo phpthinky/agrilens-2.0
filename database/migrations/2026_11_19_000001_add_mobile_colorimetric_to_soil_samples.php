@@ -21,6 +21,10 @@ return new class extends Migration
 
         if (DB::getDriverName() === 'mysql') {
             DB::statement("ALTER TABLE soil_samples MODIFY analysis_type ENUM('pending','manual','colorimetric','probe','mobile_colorimetric') NOT NULL DEFAULT 'pending'");
+        } else {
+            Schema::table('soil_samples', function (Blueprint $table) {
+                $table->enum('analysis_type', ['pending', 'manual', 'colorimetric', 'probe', 'mobile_colorimetric'])->default('pending')->change();
+            });
         }
     }
 
