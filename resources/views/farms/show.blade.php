@@ -85,11 +85,12 @@
 @if($farm->polygon_coordinates)
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('js/map-tools.js') }}?v={{ filemtime(public_path('js/map-tools.js')) }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const coords = @json($farm->polygon_coordinates).map(p => [p.lat, p.lng]);
     const map = L.map('farmShowMap');
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    AgriMap.enhance(map);
     const polygon = L.polygon(coords, { color: '#28a745' }).addTo(map);
     map.fitBounds(polygon.getBounds(), { padding: [20, 20] });
 });

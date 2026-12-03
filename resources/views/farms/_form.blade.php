@@ -232,6 +232,7 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('js/map-tools.js') }}?v={{ filemtime(public_path('js/map-tools.js')) }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const MIN_POINTS = 3;
@@ -684,9 +685,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!map) {
             map = L.map('farmMap');
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
-            }).addTo(map);
+            AgriMap.enhance(map);
             neighboursLayer = L.layerGroup().addTo(map);
         }
 
