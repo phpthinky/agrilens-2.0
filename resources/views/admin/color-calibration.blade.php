@@ -49,7 +49,7 @@
                                 style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
                         <div class="js-zone-label" style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
                                 background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:1px 6px;border-radius:3px;
-                                pointer-events:none;white-space:nowrap;">Stand the tube in the dashed guide</div>
+                                pointer-events:none;white-space:nowrap;">Line the liquid up with the yellow square</div>
                     </div>
                     <canvas id="snapshot" width="320" height="240" class="d-none"></canvas>
                     <div class="small mt-1 js-camera-label"></div>

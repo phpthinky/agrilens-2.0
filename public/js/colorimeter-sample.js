@@ -30,7 +30,11 @@
     'use strict';
 
     const C = {
-        MARGIN: 0.10,          // ignore top/bottom 10 % (cap, tube base)
+        // Rows measured: where the liquid sits in the colorimeter box (measured on
+        // production captures, Dec 2026): about 56–86 % down the frame. Above is
+        // empty glass, below is the tube holder.
+        LIQUID_TOP: 0.56,
+        LIQUID_BOTTOM: 0.86,
         BAND: 4,               // rows per band
         SMOOTH: 2,             // ±2 px column smoothing
         SAT_MIN: 40,           // saturation (0–255) a tube column must exceed …
@@ -47,7 +51,7 @@
         BAND_DIM: 0.6,         // drop tube bands darker than 60 % of the median band …
         BAND_PALE: 0.6,        // … or less saturated than 60 % of it (glass rim, holder)
         MIN_PIXELS: 50,
-        GUIDE: 0.27,           // tube width at box centre (guide band)
+        GUIDE_OFFSET: -25 / 1080, // the box holds the tube slightly left of centre (same as the app)
     };
 
     function satVal(r, g, b) {
@@ -113,8 +117,8 @@
 
     function pick(imageData) {
         const { data, width: w, height: h } = imageData;
-        const top = Math.round(h * C.MARGIN);
-        const bottom = h - top;
+        const top = Math.round(h * C.LIQUID_TOP);
+        const bottom = Math.round(h * C.LIQUID_BOTTOM);
 
         const bands = [];
         let total = 0;
@@ -191,11 +195,14 @@
             const W = overlay.width, H = overlay.height;
             octx.clearRect(0, 0, W, H);
 
-            const gw = Math.round(W * C.GUIDE);
+            // Square over the liquid: the rows that are measured, as wide as tall.
+            const gy = H * C.LIQUID_TOP;
+            const side = H * (C.LIQUID_BOTTOM - C.LIQUID_TOP);
+            const gx = W * (0.5 + C.GUIDE_OFFSET) - side / 2;
             octx.setLineDash([5, 4]);
-            octx.strokeStyle = 'rgba(255,255,255,.85)';
-            octx.lineWidth = 1.5;
-            octx.strokeRect((W - gw) / 2, H * C.MARGIN, gw, H * (1 - 2 * C.MARGIN));
+            octx.strokeStyle = 'rgba(255,255,0,.95)';
+            octx.lineWidth = 2;
+            octx.strokeRect(gx, gy, side, side);
             octx.setLineDash([]);
 
             // Skip hidden steps (pH page has one video per step) and idle cameras.

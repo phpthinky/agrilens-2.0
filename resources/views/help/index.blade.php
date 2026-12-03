@@ -496,7 +496,9 @@
                             <li>Click <strong>Start Camera</strong> and allow browser access.</li>
                             <li>Place the test tube inside the <strong>image capturing box</strong>.</li>
                             <li>Ensure the box lid is closed for consistent lighting.</li>
-                            <li>Stand the tube upright in the <strong>dashed guide</strong> at the centre of the box. The <strong>green strip</strong> shows the part of the liquid being measured — the middle of the tube, clear of the LED reflections on its edges. A <strong>yellow strip</strong> means no colored liquid was found and the centre of the frame is measured instead.</li>
+                            <li>Stand the tube upright in the holder so the <strong>liquid fills the yellow square</strong> in the lower half of the picture. Only the liquid inside the square is measured, so the tube must be in the box and filled to the usual level.</li>
+                            <li>Put <strong>white cardboard</strong> on the floor of the box so no dark surface shows under the tube.</li>
+                            <li>The <strong>green strip</strong> shows the part of the liquid being measured — the middle of the tube, clear of the LED reflections on its edges. A <strong>yellow strip</strong> means no colored liquid was found in the square: check the tube position and recapture.</li>
                         </ul>
                     </div>
                     <div class="col-md-6">

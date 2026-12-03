@@ -25,7 +25,10 @@ class SnapshotColorService
     public const CANVAS_WIDTH  = 320;
     public const CANVAS_HEIGHT = 240;
 
-    private const MARGIN           = 0.10;
+    // Rows measured: where the liquid sits in the colorimeter box (about
+    // 56–86 % down the frame); matches the square capture guide.
+    private const LIQUID_TOP       = 0.56;
+    private const LIQUID_BOTTOM    = 0.86;
     private const BAND             = 4;
     private const SMOOTH           = 2;
     private const SAT_MIN          = 40;
@@ -71,8 +74,8 @@ class SnapshotColorService
         }
         imagedestroy($canvas);
 
-        $top    = (int) round($h * self::MARGIN);
-        $bottom = $h - $top;
+        $top    = (int) round($h * self::LIQUID_TOP);
+        $bottom = (int) round($h * self::LIQUID_BOTTOM);
 
         $bands = [];
         $total = 0;

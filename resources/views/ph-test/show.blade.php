@@ -127,14 +127,14 @@ $current     = $statusOrder[$phTest->status] ?? 0;
                 <div style="position:relative;display:inline-block;">
                     <video id="webcam" width="320" height="240" autoplay playsinline
                            style="border:2px solid #0d6efd;border-radius:8px;display:block;"></video>
-                    {{-- Live guide: dashed band = where the tube stands at the box centre;
+                    {{-- Live guide: yellow square = where the liquid sits in the box;
                          filled strip = the pixels ColorimeterSample.pick() averages --}}
                     <canvas class="js-zone-overlay" width="320" height="240"
                             style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
                     <div class="js-zone-label" style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
                                 background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:1px 6px;
                                 border-radius:3px;pointer-events:none;white-space:nowrap;">
-                        Stand the tube in the dashed guide
+                        Line the liquid up with the yellow square
                     </div>
                 </div>
                 <canvas id="snapshot" width="320" height="240" style="display:none;"></canvas>
@@ -377,14 +377,14 @@ $timerSec = str_pad($timer % 60, 2, '0', STR_PAD_LEFT);
                 <div style="position:relative;display:inline-block;">
                     <video id="webcam" width="320" height="240" autoplay playsinline
                            style="border:2px solid #388e3c;border-radius:8px;display:block;"></video>
-                    {{-- Live guide: dashed band = where the tube stands at the box centre;
+                    {{-- Live guide: yellow square = where the liquid sits in the box;
                          filled strip = the pixels ColorimeterSample.pick() averages --}}
                     <canvas class="js-zone-overlay" width="320" height="240"
                             style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
                     <div class="js-zone-label" style="position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
                                 background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:1px 6px;
                                 border-radius:3px;pointer-events:none;white-space:nowrap;">
-                        Stand the tube in the dashed guide
+                        Line the liquid up with the yellow square
                     </div>
                 </div>
                 <canvas id="snapshot" width="320" height="240" style="display:none;"></canvas>
