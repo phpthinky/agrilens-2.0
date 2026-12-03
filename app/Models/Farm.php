@@ -28,6 +28,41 @@ class Farm extends Model
         ];
     }
 
+    /** Trim and collapse spaces so "Arizala  Farm " and "Arizala Farm" count as the same name. */
+    public static function cleanName(?string $name): string
+    {
+        return preg_replace('/\s+/u', ' ', trim((string) $name));
+    }
+
+    /** The farm already using this name (ignoring case and spacing), if any. */
+    public static function withSameName(string $name, ?int $ignoreId = null): ?self
+    {
+        return static::query()
+            ->whereRaw('LOWER(TRIM(farm_name)) = ?', [mb_strtolower(static::cleanName($name))])
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->with('farmer')
+            ->first();
+    }
+
+    /**
+     * Next free lettered name: "Arizala Farm" -> "Arizala Farm A", "Arizala Farm B", ...
+     * A trailing letter or number already typed is replaced, so "Arizala Farm A" -> "Arizala Farm B".
+     */
+    public static function suggestName(string $name, ?int $ignoreId = null): string
+    {
+        $base = preg_replace('/\s+([A-Za-z]|\d+)$/', '', static::cleanName($name)) ?: static::cleanName($name);
+        foreach (range('A', 'Z') as $letter) {
+            if (!static::withSameName("{$base} {$letter}", $ignoreId)) {
+                return "{$base} {$letter}";
+            }
+        }
+        for ($n = 27; ; $n++) {
+            if (!static::withSameName("{$base} {$n}", $ignoreId)) {
+                return "{$base} {$n}";
+            }
+        }
+    }
+
     public function farmer(): BelongsTo
     {
         return $this->belongsTo(Farmer::class);

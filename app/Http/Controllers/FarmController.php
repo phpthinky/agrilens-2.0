@@ -15,12 +15,17 @@ class FarmController extends Controller
     {
     }
 
-    private function rules(): array
+    private function rules(?Farm $farm = null): array
     {
         return [
             'farmer_id' => 'required|exists:farmers,id',
             'location_barangay_id' => 'required|exists:barangays,id',
-            'farm_name' => 'required|string|max:255',
+            'farm_name' => ['required', 'string', 'max:255', function ($attribute, $value, $fail) use ($farm) {
+                if ($same = Farm::withSameName($value, $farm?->id)) {
+                    $owner = $same->farmer?->full_name ? " (farmer: {$same->farmer->full_name})" : '';
+                    $fail("A farm named \"{$same->farm_name}\" already exists{$owner}. Give each farm its own letter or number, e.g. \"" . Farm::suggestName($value, $farm?->id) . '".');
+                }
+            }],
             'farm_address' => 'nullable|string',
             'area_hectares' => 'nullable|numeric|min:0.0001',
             'farm_type' => 'required|string|in:Riceland,Cornland,Vegetable Farm,Fruit Orchard,Coconut Farm,Mixed Crops,Pasture Land,Fish Pond,Other',
@@ -76,11 +81,14 @@ class FarmController extends Controller
         $barangays = Barangay::active()->orderBy('name')->get();
         $selectedFarmer = $request->get('farmer_id') ? Farmer::find($request->get('farmer_id')) : null;
 
-        return view('farms.create', compact('farmers', 'barangays', 'selectedFarmer'));
+        $takenNames = Farm::pluck('farm_name');
+
+        return view('farms.create', compact('farmers', 'barangays', 'selectedFarmer', 'takenNames'));
     }
 
     public function store(Request $request)
     {
+        $request->merge(['farm_name' => Farm::cleanName($request->input('farm_name'))]);
         $validated = $request->validate($this->rules());
         $validated['is_active'] = $request->boolean('is_active', true);
 
@@ -121,13 +129,16 @@ class FarmController extends Controller
         $farmers = Farmer::active()->with('barangay')->orderBy('last_name')->get();
         $barangays = Barangay::active()->orderBy('name')->get();
 
-        return view('farms.edit', compact('farm', 'farmers', 'barangays'));
+        $takenNames = Farm::whereKeyNot($farm->id)->pluck('farm_name');
+
+        return view('farms.edit', compact('farm', 'farmers', 'barangays', 'takenNames'));
     }
 
     public function update(Request $request, Farm $farm)
     {
         $this->authorise($farm);
-        $validated = $request->validate($this->rules());
+        $request->merge(['farm_name' => Farm::cleanName($request->input('farm_name'))]);
+        $validated = $request->validate($this->rules($farm));
         $validated['is_active'] = $request->boolean('is_active', true);
 
         $validated['polygon_coordinates'] = $this->boundary->normalize($request->input('polygon_coordinates'));

@@ -12,7 +12,7 @@
             <select name="farmer_id" class="form-select @error('farmer_id') is-invalid @enderror" required>
                 <option value="">Select farmer</option>
                 @foreach($farmers as $f)
-                    <option value="{{ $f->id }}"
+                    <option value="{{ $f->id }}" data-last-name="{{ $f->last_name }}"
                         {{ (string) old('farmer_id', $farm?->farmer_id ?? $selectedFarmer?->id) === (string) $f->id ? 'selected' : '' }}>
                         {{ $f->full_name }} ({{ $f->barangay?->name }})
                     </option>
@@ -24,9 +24,63 @@
         <div class="mb-3">
             <label class="form-label">Farm Name *</label>
             <input type="text" name="farm_name" class="form-control @error('farm_name') is-invalid @enderror"
-                   value="{{ old('farm_name', $farm?->farm_name) }}" required>
+                   value="{{ old('farm_name', $farm?->farm_name) }}" required maxlength="255" autocomplete="off">
             @error('farm_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            <div id="farmNameTaken" class="text-danger small mt-1 d-none"></div>
+            <div class="form-text">
+                Each farm needs its own name. If a farmer has more than one farm, give each a letter:
+                <em>Arizala Farm A</em>, <em>Arizala Farm B</em>, <em>Arizala Farm C</em>.
+                <span id="farmNameSuggest" class="d-none">
+                    Suggested: <a href="#" id="farmNameUse" class="fw-semibold"></a>
+                </span>
+            </div>
         </div>
+        <script>
+        (function () {
+            const taken = new Set(@json(($takenNames ?? collect())->values()).map(n => n.trim().replace(/\s+/g, ' ').toLowerCase()));
+            const input = document.querySelector('[name=farm_name]');
+            const farmer = document.querySelector('[name=farmer_id]');
+            const warn = document.getElementById('farmNameTaken');
+            const box = document.getElementById('farmNameSuggest');
+            const use = document.getElementById('farmNameUse');
+            const serverError = input.classList.contains('is-invalid');
+            let touched = false;
+            const clean = v => v.trim().replace(/\s+/g, ' ');
+            const isTaken = v => taken.has(clean(v).toLowerCase());
+
+            // Same rule as Farm::suggestName(): drop a trailing letter/number, then the first free A..Z.
+            function suggest(v) {
+                let base = clean(v).replace(/\s+([A-Za-z]|\d+)$/, '') || clean(v);
+                if (!base) {
+                    const opt = farmer.selectedOptions[0];
+                    const last = opt && opt.dataset.lastName ? opt.dataset.lastName.trim() : '';
+                    if (!last) return '';
+                    base = last + ' Farm';
+                }
+                for (let i = 0; i < 26; i++) {
+                    const name = base + ' ' + String.fromCharCode(65 + i);
+                    if (!isTaken(name)) return name;
+                }
+                for (let n = 27; ; n++) if (!isTaken(base + ' ' + n)) return base + ' ' + n;
+            }
+
+            function refresh() {
+                const v = clean(input.value);
+                const dup = v !== '' && isTaken(v);
+                warn.textContent = dup ? 'This farm name is already used. Add a letter or number so each farm is different.' : '';
+                warn.classList.toggle('d-none', !dup);
+                input.classList.toggle('is-invalid', dup || (serverError && !touched));
+                const s = (v === '' || dup) ? suggest(v) : '';
+                use.textContent = s;
+                box.classList.toggle('d-none', !s);
+            }
+
+            use.addEventListener('click', function (e) { e.preventDefault(); input.value = use.textContent; touched = true; refresh(); input.focus(); });
+            input.addEventListener('input', function () { touched = true; refresh(); });
+            farmer.addEventListener('change', refresh);
+            refresh();
+        })();
+        </script>
 
         <div class="mb-3">
             <label class="form-label">Farm Address</label>
